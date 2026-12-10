@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import { sendGTMEvent } from "@next/third-parties/google";
 import Formulario from "@/components/Formulario";
 import EspejoGoogle from "@/components/EspejoGoogle";
 import EspejoIA from "@/components/EspejoIA";
@@ -47,6 +48,18 @@ export default function Home() {
   const [cargandoCro, setCargandoCro] = useState(false);
   const [visibilidadIA, setVisibilidadIA] = useState<AnalisisVisibilidadIA | null>(null);
   const [cargandoVisibilidadIA, setCargandoVisibilidadIA] = useState(false);
+  // Evita reenviar el evento de GTM si el componente se vuelve a renderizar
+  // una vez que el análisis ya terminó para el envío actual.
+  const eventoCompletadoEnviadoRef = useRef(false);
+
+  const analizando =
+    cargandoTecnico || cargandoPagespeed || cargandoCro || cargandoVisibilidadIA;
+
+  useEffect(() => {
+    if (!datosEnviados || analizando || eventoCompletadoEnviadoRef.current) return;
+    eventoCompletadoEnviadoRef.current = true;
+    sendGTMEvent({ event: "herramienta_completada" });
+  }, [datosEnviados, analizando]);
 
   async function cargarTecnico(datos: DatosFormulario) {
     setCargandoTecnico(true);
@@ -169,6 +182,7 @@ export default function Home() {
   }
 
   function manejarEnvio(datos: DatosFormulario) {
+    eventoCompletadoEnviadoRef.current = false;
     setDatosEnviados(datos);
     setTecnico(null);
     setPagespeed(null);
@@ -214,7 +228,7 @@ export default function Home() {
           />
           <div className="mt-8 text-center sm:mt-10">
             <h1 className="bg-gradient-to-r from-marca-purpura via-marca-magenta to-marca-coral bg-clip-text font-display text-4xl font-extrabold tracking-tight text-transparent sm:text-6xl">
-              ¿Te encuentran?
+              Diagnóstico CRO
             </h1>
             <p className="mx-auto mt-4 max-w-2xl text-lg text-zinc-600 sm:text-xl">
               ¿Qué tan CRO es tu sitio? Revisemos si tu sitio está hecho para
